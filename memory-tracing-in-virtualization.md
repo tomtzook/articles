@@ -113,7 +113,9 @@ for specific regions of the code by _locking_ them (like _NonPaged pools_ in _Wi
 But most code, and especially user mode code, can and will be paged out and moved around during standard execution. Placing traces on a _non locked_
 _GPA_ would lead to it affecting other code or data when mappings are swapped - very undesirable.
 
-To overcome this, it is necessary to create a mechanism for tracing changes to the guest page table.
+To overcome this, it is necessary to create a mechanism for tracing changes to the guest page table. Such changes can come in two forms
+- A write to _CR3_ replaces the entire page table, and hence mappings.
+- Modifications to page table entires change the mapped physical page.
 
 ## Tracer Design
 
