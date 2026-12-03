@@ -81,6 +81,8 @@ Using _execute_ watch is also possible but has severe limitations due to granula
 
 #### Hooks
 
+_Hooks_ can be used to trap specific instructions executed in the guest, not unlike a _breakpoint_.
+
 #### Trampolines
 
 #### Continuing After Exiting Trace
@@ -99,6 +101,19 @@ permissions must be revoked again. Without some trigger that returns to the _VMM
 - Adding permissions for a period and revoking is problematic in a multi-core machine sharing the _EPT_ between cores. But this will be discussed later.
 
 #### Multi-Core Considerations
+
+#### Guest Virtual Mapping
+
+The _EPT_ translates _Guest Physical Mapping_ to _Host Physical Mapping_. Meaning that any trace placed on the _EPT_ is
+placed on the _GPA_. This can still be useful as is, but in reality tracing by _Guest Virtual Addresses_ is more useful (mostly because the guest uses virtual addresses within itself).
+
+The difference between the two is due to the guest being able to modify its virtual to physical mappings. Were they constant,
+a single translation with the guest page table could yield a constant _GPA_ that could be used. Some OS do keep the same mappings 
+for specific regions of the code by _locking_ them (like _NonPaged pools_ in _Windows_), especially done for drivers and _MMIO_.
+But most code, and especially user mode code, can and will be paged out and moved around during standard execution. Placing traces on a _non locked_
+_GPA_ would lead to it affecting other code or data when mappings are swapped - very undesirable.
+
+To overcome this, it is necessary to create a mechanism for tracing changes to the guest page table.
 
 ## Tracer Design
 
