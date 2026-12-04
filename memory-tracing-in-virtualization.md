@@ -89,6 +89,13 @@ It is also not transparent to the guest - being able to observe them by querying
 _Software breakpoints_ require the insertion of a trapping instruction in the guest code. Most commonly `int3`, but any trapping instruction will do (the biggest advantage of `int3` is that it is easily recognizable, and also 1 byte long).
 Inserting this trap means editing the guest instruction at a given address, which is very intrusive and not at all transparent. However, it does provide huge flexibility regarding where, when and how many can be placed.
 
+Resuming after the breakpoint is quite simple for _hardware breakpoints_, but not as such with software ones. Returning to the guest will only re-execute the trap. 
+See the section on "Continuing After Exiting Trace" further discussion on this.
+
+The lack of transparency with _software breakpoints_ may render them unusabe in many cases. However, it is possible to remedy this by _hiding_ the modifications from the guest. This is where oir _EPT_ comes in:
+By controling the physical mapping of pages, one could create two mappings for a page containing a trap
+- The data mapping, which can allow reading of the unmodified page (and potentially writing)
+
 #### Trampolines
 
 #### Continuing After Exiting Trace
