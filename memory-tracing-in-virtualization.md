@@ -117,6 +117,14 @@ To overcome this, it is necessary to create a mechanism for tracing changes to t
 - A write to _CR3_ replaces the entire page table, and hence mappings.
 - Modifications to page table entires change the mapped physical page.
 
+Because a _Guest Virtual Address_ is tied to a specific process (since virtual addresses can be reused in different processes), a _CR3_ change means that tracked virtual addresses may no longer point to the pages of interest. 
+Tieing traces to specific address spaces (via the _CR3_ as an identifier) is required. Trapping _CR3_ should then be used to perform this switch and remote traces that do not belong to it. One should remember that each processor contains its own
+_CR3_, meaning that traces should be scoped by cpu and not necessarily shared. More specifically, it is the EPT settings that control the trace that must take account of this.
+
+Modifications of mappings in a page table can actually be tracked with the use of _write watchpoints_ on the paging entries. Because page tables use physical addresses, it simplifies tracing. 
+It is possible to either track all the entries in tha page table, however this can be costly. Instead, tracking only the entries which have traces (specifically, the leaf entries) can make the task simpler. 
+This, of course, assumes that only the lead entries will be modified - which is possible but not guaranteed. Tracking the entire branch will cover things like page consolidation or entire replacement.
+
 ## Tracer Design
 
 **use flow diagrams and discuss a recommended option for a tracer design based on the earlier section**
