@@ -92,9 +92,28 @@ Inserting this trap means editing the guest instruction at a given address, whic
 Resuming after the breakpoint is quite simple for _hardware breakpoints_, but not as such with software ones. Returning to the guest will only re-execute the trap. 
 See the section on "Continuing After Exiting Trace" further discussion on this.
 
+##### Transparent Hooks
+
 The lack of transparency with _software breakpoints_ may render them unusabe in many cases. However, it is possible to remedy this by _hiding_ the modifications from the guest. This is where oir _EPT_ comes in:
 By controling the physical mapping of pages, one could create two mappings for a page containing a trap
-- The data mapping, which can allow reading of the unmodified page (and potentially writing)
+- The data mapping, which can allow reading of the unmodified page (and potentially writing).
+- The code mapping, containing the modified page and is used during execution of the instructions.
+
+At any given moment, one of these mappings are used on a core. The data mapping should be mapped as read-only, and the code mapping as execute-only.
+Starting with the data mapping, any read attempts will just read the mapped page with the unmodified data. Execute attempts will cause an _EPT violation_. The _EPT_ can then be modified
+to the code mapping and the guest resumed. Read attempts will now cause a _violation_ and the mapping can be switched back.
+
+In this manner, the cpu provides different contents for read and execute: showing one set of data, while running another. Due to the transparent nature of
+_EPT_, this behavior can be made transparent.
+
+There are several limitation with this though:
+- Page write is not easily supported. Although the data mapping can be made to allow write, one cannot simply allow writing without observing the modification. 
+This is mostly because any write will likely modifiy the actual code, requiring update of the code mapping to execute the new instructions, and maybe a re-evaluation of the
+hook if its instruction is touched.
+- Page self-read requires both read and execution for the same instruction - we have no such mapping. Normally, a cycle of violations will repeat, trying to get read and execute at the same time.
+Although this can be a rare occurance, it still exists and must be addressed. One example is jump table, which normally resides after the procedure which uses it, possibly resides in the same page.
+Special handling is required to support this. Several approaches are possible
+
 
 #### Trampolines
 
