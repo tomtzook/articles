@@ -86,6 +86,9 @@ _Hooks_ can be used to trap specific instructions executed in the guest, not unl
 _Hardware breakpoints_ are simple and effective, but very limited as there can be only 4 of those. This is especially problematic when the _VMM_ does not emulate the _debug registers_, having to share those 4 registers with the guest. 
 It is also not transparent to the guest - being able to observe them by querying the registers, and affect them bu modifiyng the register. 
 
+_Software breakpoints_ require the insertion of a trapping instruction in the guest code. Most commonly `int3`, but any trapping instruction will do (the biggest advantage of `int3` is that it is easily recognizable, and also 1 byte long).
+Inserting this trap means editing the guest instruction at a given address, which is very intrusive and not at all transparent. However, it does provide huge flexibility regarding where, when and how many can be placed.
+
 #### Trampolines
 
 #### Continuing After Exiting Trace
