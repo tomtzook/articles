@@ -23,7 +23,9 @@ _Intel's_ solution for hardware virtualization of the _MMU_ brings another dimen
 which must be translated through another level - the _EPT_ - to get the physical address to be used. This is, of course, completely transparent to the guest which still uses its _Page Table_ and believes its physical addresses are the ones used to access the memory space. Adding another translation dimension to the _MMU_ does bring an overhead with it, 
 but being implemented in hardware helps alleviate the strain, but more importantly, it doesn't need a constant intervention from the _VMM_ to function. 
 
-Thus, a _VMM_ merely needs to construct, configure and maintain the _EPT_ structure - much like the _OS would do with a _Page Table_. The structure itself is even quite similar to a _Page Table_, using similar terminology and layout.
+Thus, a _VMM_ merely needs to construct, configure and maintain the _EPT_ structure - much like the _OS_ would do with a _Page Table_. The structure itself is even quite similar to a _Page Table_, using similar terminology and layout.
+
+The _EPT_ is attached to a _VM_ by loading an _EPT Pointer_ pointing to it into the _VMCS_. Switching _EPTP_ replaces the used _EPT_.
 
 For a complete understanding on structure, use and behavior, see _Intel Software Development Manual Vol. 3C "VMX Support for Address Translation"_.
 
@@ -41,6 +43,21 @@ Some configuration bits that an entry can contain include
 - Memory Type and PAT control for the memory region.
 - Guest Paging control in the memory region.
 - And more.
+
+#### Translation
+
+When a guest attempts to access a memory location with a _Guest Virtual Address_, a translation occurs in the _MMU_. This translation is similar to the one
+that occurs without _VT-x_ but has several new steps:
+- The _Guest Virtual Address_ is translated via segmentation into _Guest Linear Address_.
+- The _Guest Linear Address_ is translated into _Guest Physical Address_. This stops here without _VT-x_
+- The _Guest Physical Address_ is translated into _Host Physical Address_ via the _EPT_.
+
+The final _Host Physical Address_ is the one used for the memory access. Essential then, an _EPT_ stands as a man-in-the-middle for address translation.
+
+The translated address is stored in the _Translated Lookaside Buffer_, indexed by the _EPT_ (and if used, _VPID_) so that future translation with that loaded _EPT_ 
+can use the cache instead of fully translating.
+
+When changing the mappings in the _EPT_ it is necessary to invalidate those cached translations with the _invept_ instruction (or _invvpid_ with _VPID_). 
 
 #### Violations
 
