@@ -121,7 +121,7 @@ Identifying a self-page read is quite easy: either through the repeated violatio
 Dealing with it is a bit more difficult as just exexuting the instruction unmodified will continue with violations. Instead, special handling is required. 
 This could be in the form of emulation, though this can be difficult to achieve given the complexity of the instruction set.
 
-One could strive to execute the instruction on hardware, but it would have to be moved to another page, where it would read another page and not is own page. 
+One could strive to execute the instruction on hardware, but it would have to be moved to another page, where it would read the original page and not its own page. 
 This has its own complexity, given that the instruction will have to modified if its memory operand is relative (which is common). 
 Either way, the instruction could be executed in the guest or host, both have challenges
 - host execution saves us additional exits, but because the hardware is configured differently the instruction may not behave the same way. If, for example, it causes a fault, this will
@@ -133,6 +133,11 @@ be directed to the host for handling. As such, for this to work, the host must b
   - Resuming to the original code after the instruction requires another exit at worse. As continuing to the mext instruction doesn't execute the next one in the function.
     - An exit can be caused after (with trap or _Monitor Trap Flag_) and the rip redirected back.
     - Or, a jump could be placed after the instruction to go back to the original function after the trap.
+
+A likely easier option would modify the permissions of the execute mapping to temporarily allow read. Using _Monitor Trap Flag_ the reading instruction would execute,
+returning with a _vmexit_ after where the read permission could be removed and the page goes back to execute only. Although, such approach would only work when the instruction is reading a non-modified part of the page.
+Like-wise, the opposite could be done, with switching to the read mapping and allowing it temporary execute permissions, and single-step before removing. In this case, it works when executing a non-modified instruction.
+Either would work, but require per-cpu changes for the _MTF_, otherwise the change in permissions would affect all cores.
 
 
 #### Trampolines
