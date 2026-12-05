@@ -90,11 +90,11 @@ _Software breakpoints_ require the insertion of a trapping instruction in the gu
 Inserting this trap means editing the guest instruction at a given address, which is very intrusive and not at all transparent. However, it does provide huge flexibility regarding where, when and how many can be placed.
 
 Resuming after the breakpoint is quite simple for _hardware breakpoints_, but not as such with software ones. Returning to the guest will only re-execute the trap. 
-See the section on "Continuing After Exiting Trace" further discussion on this.
+See the section on "Continuing After Exiting Trace" for further discussion on this.
 
 ##### Transparent Hooks
 
-The lack of transparency with _software breakpoints_ may render them unusabe in many cases. However, it is possible to remedy this by _hiding_ the modifications from the guest. This is where oir _EPT_ comes in:
+The lack of transparency with _software breakpoints_ may render them unusabe in many cases. However, it is possible to remedy this by _hiding_ the modifications from the guest. This is where our _EPT_ comes in:
 By controling the physical mapping of pages, one could create two mappings for a page containing a trap
 - The data mapping, which can allow reading of the unmodified page (and potentially writing).
 - The code mapping, containing the modified page and is used during execution of the instructions.
@@ -111,7 +111,8 @@ There are several limitation with this though:
 This is mostly because any write will likely modifiy the actual code, requiring update of the code mapping to execute the new instructions, and maybe a re-evaluation of the
 hook if its instruction is touched.
 - Page self-read requires both read and execution for the same instruction - we have no such mapping. Normally, a cycle of violations will repeat, trying to get read and execute at the same time.
-Although this can be a rare occurance, it still exists and must be addressed. One example is jump table, which normally resides after the procedure which uses it, possibly resides in the same page.
+Although this can be a rare occurance, it still exists and must be addressed. One example is jump table, which normally resides after the procedure which uses it, possibly in the same page. If write is supported, a similar
+_page self write_ situation can arise.
 
 ###### Page Self Read
 
@@ -150,6 +151,15 @@ permissions must be revoked again. Without some trigger that returns to the _VMM
 - Remove the permissions on the next _vmexit_ (any exit for any cause), essentially removing the trace temporarily. Although simple, the loss of tracking for an uncontrolled period of time renders the tracing not that effective.
 - Set the _Monitor Trap Flag_ setting before executing the instruction again. After the instruction an _MTF_ exit will be triggered, giving us the context we need to remove the permissions again. Though this both has a performance cost due to the additional exit; Which is minor, given, but on time-sensitive or highly used guest code this may be unacceptable.
 - Adding permissions for a period and revoking is problematic in a multi-core machine sharing the _EPT_ between cores. But this will be discussed later.
+
+Another approach could seek to withhold permissions, but redirect the access. A practical example would map this memory to a different address, and seek to execute _equivalent_ instructions on it
+- Map page to another memory.
+- Copy the instructions to another executable page, modifying to make them access the new mapping.
+- Add a jump back to original code.
+- Resume guest with the new instructions.
+
+This had a lot of difficulties as well, typically of the _equivalence_ variety: Because the instructions and addresses are modified, an faulty implementation mayblead to slightly different behavior that breaks
+functionality; like how _rflags_ is affected, memory alignments and faulting behavior (both whether it causes a fault and how th fault is handled).
 
 #### Multi-Core Considerations
 
