@@ -69,8 +69,7 @@ Like _Page Tables_ and _Page Faults_, _EPT_ can trigger _EPT Violations_ exits i
 
 The exact violation information, which includes the reason (permissions) is contained the _VMCS_ field `exit_qualification`. The _Guest Physical Address_ to which access was attempted, is present in the _VMCS_ field `guest_physical_address`.
 
-**EXiT qual image**
-
+<img width="658" height="745" alt="image" src="https://github.com/user-attachments/assets/de844215-1488-4f1a-abde-c2ac1d158cba" />
 
 ### Tracing
 
