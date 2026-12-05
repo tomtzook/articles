@@ -125,8 +125,13 @@ This has its own complexity, given that the instruction will have to modified if
 Either way, the instruction could be executed in the guest or host, both have challenges
 - host execution saves us additional exits, but because the hardware is configured differently the instruction may not behave the same way. If, for example, it causes a fault, this will
 be directed to the host for handling. As such, for this to work, the host must be placed in a special state to mimick guest behavior, and also modify guest state when returning to the guest (like registers, dependent on the instruction).
-- guest handling may solve this, but it still has problems. A fault here will lead to the guest IDT, but the rip of the instruction will be different, and so handling by the guest won't be the same as expected.
-
+- guest handling may solve this, but it still has problems. 
+  - A fault here, for example, will lead to the guest IDT, but the rip of the instruction will be different, and so handling by the guest won't be the same as expected.
+    - Windows in its SEH handling uses the rip to locate the module containing the instruction, and the unwind codes based on _RVA_.
+    - Putting the stub in the same PE in the paddings won't solve this then.
+  - Resuming to the original code after the instruction requires another exit at worse. As continuing to the mext instruction doesn't execute the next one in the function.
+    - An exit can be caused after (with trap or _Monitor Trap Flag_) and the rip redirected back.
+    - Or, a jump could be placed after the instruction to go back to the original function after the trap.
 
 
 #### Trampolines
