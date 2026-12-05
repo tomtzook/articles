@@ -112,7 +112,21 @@ This is mostly because any write will likely modifiy the actual code, requiring 
 hook if its instruction is touched.
 - Page self-read requires both read and execution for the same instruction - we have no such mapping. Normally, a cycle of violations will repeat, trying to get read and execute at the same time.
 Although this can be a rare occurance, it still exists and must be addressed. One example is jump table, which normally resides after the procedure which uses it, possibly resides in the same page.
-Special handling is required to support this. Several approaches are possible
+
+###### Page Self Read
+
+Identifying a self-page read is quite easy: either through the repeated violations, or more simply, by seeing a read ciolation from a rip of the same page.
+
+Dealing with it is a bit more difficult as just exexuting the instruction unmodified will continue with violations. Instead, special handling is required. 
+This could be in the form of emulation, though this can be difficult to achieve given the complexity of the instruction set.
+
+One could strive to execute the instruction on hardware, but it would have to be moved to another page, where it would read another page and not is own page. 
+This has its own complexity, given that the instruction will have to modified if its memory operand is relative (which is common). 
+Either way, the instruction could be executed in the guest or host, both have challenges
+- host execution saves us additional exits, but because the hardware is configured differently the instruction may not behave the same way. If, for example, it causes a fault, this will
+be directed to the host for handling. As such, for this to work, the host must be placed in a special state to mimick guest behavior, and also modify guest state when returning to the guest (like registers, dependent on the instruction).
+- guest handling may solve this, but it still has problems. A fault here will lead to the guest IDT, but the rip of the instruction will be different, and so handling by the guest won't be the same as expected.
+
 
 
 #### Trampolines
