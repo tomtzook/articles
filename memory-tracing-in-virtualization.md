@@ -167,27 +167,32 @@ Either would work, but require per-cpu changes for the _MTF_, otherwise the chan
 
 #### Continuing After Exiting Trace
 
-After receive the trace exit and handling it as wanted, the core must proceed with execution. Resuming the guest simply executes the instruction again, 
-causing the same violation again.
+After receiving the trace exit and handling it as wanted, the core must proceed with execution. Resuming the guest simply executes the instruction again, 
+causing the same violation again. Changing the resume rip can be used to skip the instruction, but not executing it in some way in inacceptable. 
+If the exit is due to an hook, it is the original instruction that must be executed.
 
 Emulation of the faulting instructions in the _VMM_ is possible after handling the trace trigger, eventually resuming into the guest at the next instructions. Emulation is slow however, and can be difficult to implement given the complexity of the instruction set. 
-But it does solve the issue, since the _VMM_ is not affected by the permissions in the _EPT_ the permissions do not need to be changed.
+But it does solve the issue, since the _VMM_ is not affected by the permissions in the _EPT_ the permissions do not need to be changed (for _watchpoints_); and the modified instruction does not need to be removed to execute the original one (for _hooks_).
 
-Permissions could also be given back to the page after the trace. Resuming the guest at the instruction will execute it again and succeed. This is simpler and faster than emulation, but has a big issue: for the trace to continue functioning, 
+In the case of a _watchpoint_, permissions could also be given back to the page after the trace. Resuming the guest at the instruction will execute it again and succeed. This is simpler and faster than emulation, but has a big issue: for the trace to continue functioning, 
 permissions must be revoked again. Without some trigger that returns to the _VMM_, it cannot do this change. Several options stand here
 - Keep the permissions, essentially removing the trace. Single use traces can be enough in some cases, but it is not very useful.
 - Remove the permissions on the next _vmexit_ (any exit for any cause), essentially removing the trace temporarily. Although simple, the loss of tracking for an uncontrolled period of time renders the tracing not that effective.
 - Set the _Monitor Trap Flag_ setting before executing the instruction again. After the instruction an _MTF_ exit will be triggered, giving us the context we need to remove the permissions again. Though this both has a performance cost due to the additional exit; Which is minor, given, but on time-sensitive or highly used guest code this may be unacceptable.
 - Adding permissions for a period and revoking is problematic in a multi-core machine sharing the _EPT_ between cores. But this will be discussed later.
 
-Another approach could seek to withhold permissions, but redirect the access. A practical example would map this memory to a different address, and seek to execute _equivalent_ instructions on it
+Another approach could seek to withhold permissions, but redirect the access. A practical example would map this memory to a different address, and seek to execute _equivalent_ instruction on it
 - Map page to another memory.
 - Copy the instructions to another executable page, modifying to make them access the new mapping.
 - Add a jump back to original code.
 - Resume guest with the new instructions.
 
-This had a lot of difficulties as well, typically of the _equivalence_ variety: Because the instructions and addresses are modified, an faulty implementation mayblead to slightly different behavior that breaks
-functionality; like how _rflags_ is affected, memory alignments and faulting behavior (both whether it causes a fault and how th fault is handled).
+This has a lot of difficulties as well, typically of the _equivalence_ variety: Because the instruction and address are modified, a faulty implementation may cause slightly different behavior that breaks
+functionality; like how _rflags_ is affected, memory alignments and faulting behavior (both whether it causes a fault and how the fault is handled).
+
+In the case of _hooks_, the original instruction may be executed on hardware in either the host or guest. Like discussed in the case of _Page Self Read_, host execution may be problematic due to the host hardware state, 
+and guest execution has problems with correctly recreating the instruction behavior and effect (to maintain equivalence). Another promising option is to simply change the physical page in the _EPT_ for the current core (to not affect the others)
+without the trap patch. Then, by setting _MTF_ we could single step the instruction, before returning the mapping back and resuming at the next instruction. 
 
 #### Multi-Core Considerations
 
