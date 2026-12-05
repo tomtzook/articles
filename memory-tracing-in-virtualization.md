@@ -50,7 +50,7 @@ Like _Page Tables_ and _Page Faults_, _EPT_ can trigger _EPT Violations_ exits i
 - Execute attempt to a page with the execute bit cleared in any of the entries in the hierarchy of translation.
 - Violation may occur for several missing permissions at once.
 
-The exact violation information, which includes the reason (permissions), which is contained the _VMCS_ field `exit_qualification`; And the _Guest Physical Address_ to which access was attempted, contained in the _VMCS_ field `guest_physical_address`.
+The exact violation information, which includes the reason (permissions) is contained the _VMCS_ field `exit_qualification`. The _Guest Physical Address_ to which access was attempted, is present in the _VMCS_ field `guest_physical_address`.
 
 **EXiT qual image**
 
