@@ -191,6 +191,8 @@ Modifications of mappings in a page table can actually be tracked with the use o
 It is possible to either track all the entries in tha page table, however this can be costly. Instead, tracking only the entries which have traces (specifically, the leaf entries) can make the task simpler. 
 This, of course, assumes that only the lead entries will be modified - which is possible but not guaranteed. Tracking the entire branch will cover things like page consolidation or entire replacement.
 
+### Nesting Considerations 
+
 ## Tracer Design
 
 **use flow diagrams and discuss a recommended option for a tracer design based on the earlier section**
