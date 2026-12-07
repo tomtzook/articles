@@ -218,7 +218,8 @@ _CR3_, meaning that traces should be scoped by cpu and not necessarily shared. M
 Modifications of mappings in a page table can actually be tracked with the use of _write watchpoints_ on the paging entries. Because page tables use physical addresses, it simplifies tracing. 
 It is possible to either track all the entries in tha page table, however this can be costly. Instead, tracking only the entries which have traces (specifically, the leaf entries) can make the task simpler. 
 This, of course, assumes that only the lead entries will be modified - which is possible but not guaranteed. Tracking the entire branch will cover things like page consolidation or entire replacement. 
-One caveat is the behavior access/dirty flags by the guest, which would perform _write_ to the entries for any access to the memory mapped by them, leading to the _watchpoint_ receiving false-positives and degrading performance significantly.
+One caveat is the behavior access/dirty flags by the guest, which would perform _write_ to the entries for any access to the memory mapped by them, leading to the _watchpoint_ receiving false-positives and degrading performance significantly. 
+If supported, using _EPT paging-write control_ cab help filter these out.
 
 **discuss tracking with new ept techniques for paging tracking**
 
