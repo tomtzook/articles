@@ -38,7 +38,7 @@ A single _EPT_ is composed out of 4 levels of translation
 - A _Page Table_ (_PT_) contains 512 entries (_PTe_), each capable of mapping 4 KB of memory. Each entry is 8 bytes long and structured similarly to the other levels. Such entry points directly at the physical address space to represent a single _Small Page_ of 4 KB.
 
 Some configuration bits that an entry can contain include
-- Read, write or execute permission for the memory under this entry. Several combinations are possible, but depend on hardware support (older hardware requires read permission to give write or execute, newer allows without read).
+- Read, write or execute permission for the memory under this entry. Several combinations are possible, but depend on hardware support (older hardware requires read permission to give write or execute, newer allows execute without read, but not write; see msr _IA32_VMX_EPT_VPID_CAP_).
 - Accessed and dirty flags can be used if configured so and supported by the hardware.
 - Memory Type and PAT control for the memory region.
 - Guest Paging control in the memory region.
