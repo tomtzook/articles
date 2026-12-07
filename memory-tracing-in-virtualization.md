@@ -104,6 +104,7 @@ Using _execute_ watch is also possible but has severe limitations due to granula
 #### Hooks
 
 _Hooks_ can be used to trap specific instructions executed in the guest, not unlike a _breakpoint_. Like a debugger, we can set _hardware breakpoints_ using the _debug registers_ and _software breakpoints_ by inserting a trap at the instruction location.
+They provide a precise trace on specific instructions, a much finer granularity compared to _execute watchpoint_. With them, we can trace the instruction accessing memory, instead of the memory itself. Of course, more uses than simple memory access trap can be found with hooks.
 
 _Hardware breakpoints_ are simple and effective, but very limited as there can be only 4 of those. This is especially problematic when the _VMM_ does not emulate the _debug registers_, having to share those 4 registers with the guest. 
 It is also not transparent to the guest - being able to observe them by querying the registers, and affect them bu modifiyng the register. 
