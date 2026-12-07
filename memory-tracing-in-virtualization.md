@@ -228,3 +228,7 @@ If supported, using _EPT paging-write control_ cab help filter these out.
 ## Tracer Design
 
 **use flow diagrams and discuss a recommended option for a tracer design based on the earlier section**
+
+## Further Reading
+
+- A similar technique to _Transparent Hooks_ is described (called _Invisible Breakpoints_) in [_SPIDER: stealthy binary program instrumentation and debugging via hardware virtualization_](https://dl.acm.org/doi/10.1145/2523649.2523675). An excellent use-case, and fascinating read.
