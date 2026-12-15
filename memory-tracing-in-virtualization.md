@@ -217,11 +217,15 @@ Let us consider _hooks_, which encounters similar situations when it comes to th
 - An installation of an _hook_, which requires modification of _EPT_ mapping for _Transparent Hook_ may collide with both attempted accesses to the same entry by the guest, and possible other usages in the host for the entry.
 
 This exposes the _EPT_ as a resource that must be carefully controlled and monitored. However, one cannot "lock it" from guest access easily (so as to modify without synchronization problems), 
-as it is done by the hardware, and even if it were easily possible (one could lock the all cores in host) doing so would starve the guest from execution time, possibly affecting functionality of time-sensitive operations. 
-Although this can be acceptable for rare occasions of limited time, it should be done for every _EPT_ modifications. Instead, several other approaches could be taken
+as it is done by the hardware, and even if it were easily possible (one could lock all cores in host) doing so would starve the guest from execution time, possibly affecting functionality of time-sensitive operations. 
+Although this can be acceptable for rare occasions of limited time, it shouldn't be done for every _EPT_ modifications. Instead, several other approaches could be taken
 - If not too frequent, locks can be used to prevent write collisions from host. This is not very efficent though potentially starving some cores.
-- Installing multiple _hooks_ or traces on the same page can be unsupported to simplify operations and remove at least some collisions, allowing non-split and non-creation changes to the _EPT_.
-
+- Installing multiple _hooks_ or traces on the same page can be unsupported to simplify operations and remove at least some collisions, allowing non-split and non-creation changes to the _EPT_ with some ease.
+- Some modifications to the _EPT_ may be done atomically, which helps eliminate synchronization problem for editing while an entry is being accessed. Both because entries are of 8 bytes and aligned, a qword store is atomic in long mode. This has some caveats
+  - Old translations in the TLB will still remain, and cores with cached translations will continue using the address, permissions and such of the old entry. 
+  - When using Access/Dirty, cores with cached translation will edit the new entry even when using old translations
+  - When trying to change the _memory type_, because of old cached translations, two memory types will be used by cores with and without cached translation.
+  - If there are more then one possible writer, the lock prefix and exchange instructions should be used
 
 #### Guest Virtual Mapping
 
