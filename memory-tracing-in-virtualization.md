@@ -201,7 +201,7 @@ considerably complicated due to the introduction of multiple cores, the effects 
 in our case: _EPTs_ and _guest code_. Registers and processor-specific states (like _VMCS_ settings) are of no interest because they are not shared resources.
 Traces themselves can also be considered a "shared resource", when their installation is meant to affect all cores.
 
-Let us consider _watchpoints_. When installed on all cored with a single shared _EPT_ from a single core, we find ourselves with a few difficulties
+Let us consider _watchpoints_. When installed on all cores with a single shared _EPT_ from a single core, we find ourselves with a few difficulties
 - Editing the permissions of an _EPT_ entry, we must consider
   - That another core's MMU may be reading the entry as we are changing it. If the operation is not atomic, the read may yield corrupted data.
   - That cores which have already translated through the entry have the old permissions cached in their _TLB_, requiring we flush it which can only be done on the core itself with _invept/invvpid_.
@@ -210,6 +210,18 @@ Let us consider _watchpoints_. When installed on all cored with a single shared 
   - That another core's MMU may be accessing the same entry as touched by the split. If the operation is not atomic, the access will yield corrupted data.
   - That cores which have already translated through the entry have the old mapping cached in their _TLB_, requiring we flush it which can only be done on the core itself with _invept/invvpid_.
   - That another core may be editing the split entry in some way, either overriding the split as it is being made or being overriden itself.
+- When continuing after a trace, any _EPT_ modifications will affect all cores, removing the traces from them as well.
+
+Let us consider _hooks_, which encounters similar situations when it comes to the _EPT_ (which we won't repeat) but also shows issues with relation to "modifying" the guest code
+- An installation of an _hook_, which modifies guest instructions can collide with either guest code reading, writing or executing that instruction from another core.
+- An installation of an _hook_, which requires modification of _EPT_ mapping for _Transparent Hook_ may collide with both attempted accesses to the same entry by the guest, and possible other usages in the host for the entry.
+
+This exposes the _EPT_ as a resource that must be carefully controlled and monitored. However, one cannot "lock it" from guest access easily (so as to modify without synchronization problems), 
+as it is done by the hardware, and even if it were easily possible (one could lock the all cores in host) doing so would starve the guest from execution time, possibly affecting functionality of time-sensitive operations. 
+Although this can be acceptable for rare occasions of limited time, it should be done for every _EPT_ modifications. Instead, several other approaches could be taken
+- If not too frequent, locks can be used to prevent write collisions from host. This is not very efficent though potentially starving some cores.
+- Installing multiple _hooks_ or traces on the same page can be unsupported to simplify operations and remove at least some collisions, allowing non-split and non-creation changes to the _EPT_.
+
 
 #### Guest Virtual Mapping
 
