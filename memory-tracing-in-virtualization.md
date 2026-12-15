@@ -226,6 +226,10 @@ Although this can be acceptable for rare occasions of limited time, it shouldn't
   - When using Access/Dirty, cores with cached translation will edit the new entry even when using old translations
   - When trying to change the _memory type_, because of old cached translations, two memory types will be used by cores with and without cached translation.
   - If there are more then one possible writer, the lock prefix and exchange instructions should be used
+- Flushing the TLB is not optional if the modifications must take effect on other cores. Nor is non-flushing a gurantee it will not take affect on other cores. The difficulty of flushing is that it must be done by each core itself.
+  - It is possible to knowingly delay flushing as long as the old entry can still be used (its pointed address, permissions and such). Perhaps applying lazily on the next _vmexit_ instead of forcing it.
+  - For flushing immediately, a mechanism for executing the flush on other cored id required. Typical implementations would use a form of _IPI_ to alert other cores. Though in the case of an hypervisor, _IPI_ is somewhat more complicated (differentiating interrupts between host and guest, forcing an exit, etc).
+  - Thus an approach of write-invalidate all, gurantees the old mappings will no longer be valid (only after the invalidation is complete).
 
 #### Guest Virtual Mapping
 
