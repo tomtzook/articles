@@ -231,6 +231,12 @@ Although this can be acceptable for rare occasions of limited time, it shouldn't
   - For flushing immediately, a mechanism for executing the flush on other cored id required. Typical implementations would use a form of _IPI_ to alert other cores. Though in the case of an hypervisor, _IPI_ is somewhat more complicated (differentiating interrupts between host and guest, forcing an exit, etc).
   - Thus an approach of write-invalidate all, gurantees the old mappings will no longer be valid (only after the invalidation is complete).
 
+Some modifications are wanted to be core specific. Either because the trace is meant to be core specific or in the case of temporary modifications for resuming after the trace.
+In such a case, with a shared _EPT_ this is not possible. In that case a per-core _EPT_ is optimal but presents some difficulties as well
+- Having an _EPT_ per core requires a lot of memory, especially as the number of cores increases. Using _large_ and _huge_ pages help alleviate it, but doesn't eliminate it.
+- Although allowing per core modifications, any changes that must be applied to all cores would require substantially more work (in cpu time).
+- It is possible to require each cpu to make its own modifications as part of the synchronization instead of just invalidation.
+
 #### Guest Virtual Mapping
 
 The _EPT_ translates _Guest Physical Mapping_ to _Host Physical Mapping_. Meaning that any trace placed on the _EPT_ is
