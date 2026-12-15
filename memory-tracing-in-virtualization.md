@@ -196,6 +196,17 @@ without the trap patch. Then, by setting _MTF_ we could single step the instruct
 
 #### Multi-Core Considerations
 
+We have intentionally not discussed the affect of multiple processors on tracing, as to simplify eatlier discussions which are
+considerably complicated due to the introduction of multiple cores, the effects of which are felt strongly when working on shared resources,
+in our case: _EPTs_ and _guest code_. Registers and processor-specific states (like _VMCS_ settings) are of no interest in such environment.
+Traces themselves can also be considered a "shared resource", when their installation is meant to affect all cores.
+
+Let us consider _watchpoints_. When installed on all cored with a single shared _EPT_ from a single core, we find ourselves with a few difficulties
+- Editing the permissions of an _EPT_ entry we must consider
+  - That another core's MMU may be reading the entry as we are changing it. If the operation is not atomic, the read may yield corrupted data.
+  - That cores which have already translated through the entry have the permissions cached in their _TLB_, requiring we flush it which can only be done on the core itself.
+  - That another core may wish to install a trace which may conflict with this trace (touching the same entries).
+
 #### Guest Virtual Mapping
 
 The _EPT_ translates _Guest Physical Mapping_ to _Host Physical Mapping_. Meaning that any trace placed on the _EPT_ is
@@ -219,9 +230,7 @@ Modifications of mappings in a page table can actually be tracked with the use o
 It is possible to either track all the entries in tha page table, however this can be costly. Instead, tracking only the entries which have traces (specifically, the leaf entries) can make the task simpler. 
 This, of course, assumes that only the lead entries will be modified - which is possible but not guaranteed. Tracking the entire branch will cover things like page consolidation or entire replacement. 
 One caveat is the behavior access/dirty flags by the guest, which would perform _write_ to the entries for any access to the memory mapped by them, leading to the _watchpoint_ receiving false-positives and degrading performance significantly. 
-If supported, using _EPT paging-write control_ cab help filter these out.
-
-**discuss tracking with new ept techniques for paging tracking**
+If supported, using _EPT paging-write control_ can help filter these out.
 
 ### Nesting Considerations 
 
