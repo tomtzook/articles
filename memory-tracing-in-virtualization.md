@@ -237,6 +237,18 @@ In such a case, with a shared _EPT_ this is not possible. In that case a per-cor
 - Although allowing per core modifications, any changes that must be applied to all cores would require substantially more work (in cpu time).
 - It is possible to require each cpu to make its own modifications as part of the synchronization instead of just invalidation.
 
+A middle ground, which we propose, is a dynamically splitting _EPT_: Starting with one shared tree of entries, and splitting per-core on demand while keeping use 
+of shared entries where possible. With this "multi-core EPT" design we eliminate the mentioned problems with core specific modifications, while minimizing memory consumption
+only to cores that perform these and only to part of the _EPT_ entries. 
+
+A form of synchronization will still be necessary for shared-modifications invalidation at the least. Using an IPI is an obvious solution, but needs some careful handling
+- It must cause an exit when core is in _guest_. This can be acheived with exit controls in the _VMCS_. The _exception bitmap_, _nmi-exiting control_ and _external interrupt-exiting_ all can be used depending on the type of _IPI_.
+- It must be caught when core is in _host_. Editing the host _IDT_ to catch the specific vector is quite simple to do.
+- Diffentiating between a genuine interrupt, a guest used _IPI_, and the one used for the hypervisor _IPI_ can be quite difficult. Using uncommon vectors (especially user vectors) hepls eliminate this. Though one must be careful of collisions with _guest_ used vectors.
+- When using a maskable interrupt, it may be masked out by the guest or host. If using external interrupts with _external-interrupt-exiting_, the guest cannot mask it out with _cli_, but it won't be delivered if the core is currently handling another interrupt.
+- Using _NMI_ as the _IPI_ is possible, can't be masked out, and is going to be delivered over other handled interrupts (except another _NMI_). Though recognizing a genuine _NMI_ from one sent by the hypervisor can be tricky.
+- It is possible to either wait for the delivery from the initiating core or not.
+
 #### Guest Virtual Mapping
 
 The _EPT_ translates _Guest Physical Mapping_ to _Host Physical Mapping_. Meaning that any trace placed on the _EPT_ is
