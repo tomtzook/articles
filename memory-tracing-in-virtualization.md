@@ -66,6 +66,7 @@ Like _Page Tables_ and _Page Faults_, _EPT_ can trigger _EPT Violations_ exits i
 - Write attempt to a page with the write bit cleared in any of the entries in the hierarchy of translation.
 - Execute attempt to a page with the execute bit cleared in any of the entries in the hierarchy of translation.
 - Violation may occur for several missing permissions at once.
+- When an entry is neither executable nor readable or writable it is considered not present and will cause a violation with all the permission bits.
 
 The exact violation information, which includes the reason (permissions) is contained the _VMCS_ field `exit_qualification`. The _Guest Physical Address_ to which access was attempted, is present in the _VMCS_ field `guest_physical_address`.
 
@@ -247,7 +248,7 @@ A form of synchronization will still be necessary for shared-modification invali
 - Diffentiating between a genuine interrupt, a guest used _IPI_, and the one used for the hypervisor _IPI_ can be quite difficult. Using uncommon vectors (especially user vectors) helps eliminate this. Though one must be careful of collisions with _guest_ used vectors.
 - When using a maskable interrupt, it may be masked out by the guest or host. If using external interrupts with _external-interrupt-exiting_, the guest cannot mask it out with _cli_, but it won't be delivered if the core is currently handling another interrupt.
 - Using _NMI_ as the _IPI_ is possible, can't be masked out, and is going to be delivered over other handled interrupts (except another _NMI_). Though recognizing a genuine _NMI_ from one sent by the hypervisor can be tricky. One should also be careful with sending many _NMIs_, as genuine _NMIs_ may be lost.
-- It is possible to either wait for the delivery from the initiating core or not. If only invalidation is left for the other cores, there may not be any reason to wait. One should consider if everything is in place for the initiating core to continue while the other cored are synchronizing.
+- It is possible to either wait for the delivery from the initiating core or not. If only invalidation is left for the other cores, there may not be any reason to wait. One should consider if everything is in place for the initiating core to continue while the other cored are synchronizing. One example is the release of entries which should no longer be used when the new mapping takes effect. The entries can only be released after invalidation, and thus require waiting.
 - Over use of _IPIs_ for synchronization can lead to starvation of the guest.
 
 #### Guest Virtual Mapping
