@@ -247,9 +247,11 @@ A form of synchronization will still be necessary for shared-modification invali
 - It must be caught when core is in _host_. Editing the host _IDT_ to catch the specific vector is quite simple to do.
 - Diffentiating between a genuine interrupt, a guest used _IPI_, and the one used for the hypervisor _IPI_ can be quite difficult. Using uncommon vectors (especially user vectors) helps eliminate this. Though one must be careful of collisions with _guest_ used vectors.
 - When using a maskable interrupt, it may be masked out by the guest or host. If using external interrupts with _external-interrupt-exiting_, the guest cannot mask it out with _cli_, but it won't be delivered if the core is currently handling another interrupt.
+- Interrupts are delivered by priority. Selecting a higher priority vector (if available) can allow handling while another, lower priority vector, is being handled.
 - Using _NMI_ as the _IPI_ is possible, can't be masked out, and is going to be delivered over other handled interrupts (except another _NMI_). Though recognizing a genuine _NMI_ from one sent by the hypervisor can be tricky. One should also be careful with sending many _NMIs_, as genuine _NMIs_ may be lost.
 - It is possible to either wait for the delivery from the initiating core or not. If only invalidation is left for the other cores, there may not be any reason to wait. One should consider if everything is in place for the initiating core to continue while the other cored are synchronizing. One example is the release of entries which should no longer be used when the new mapping takes effect. The entries can only be released after invalidation, and thus require waiting.
-- Over use of _IPIs_ for synchronization can lead to starvation of the guest.
+- Overuse of _IPIs_ for synchronization can lead to starvation of the guest.
+- When waiting is not needed, using a lazy flush is definitely an option. Both sending _IPI_ but also flusing on the next _vmexit_ if the vector is blocked at the moment. One could use only lazy on exit, but there is no gurantee for when the next exit occurs.
 
 #### Guest Virtual Mapping
 
