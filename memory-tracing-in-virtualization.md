@@ -72,6 +72,16 @@ The exact violation information, which includes the reason (permissions) is cont
 
 <img width="658" height="745" alt="image" src="https://github.com/user-attachments/assets/de844215-1488-4f1a-abde-c2ac1d158cba" />
 
+### Monitor Trap Flag
+
+The _Trap Flag_ (_EFLAGS.TF_) can be used by code to force a trap after the execution of an instruction, a _#DB_ after thr execution of the curremt instruction specifically. It is commonly used by debugger to provide a single-step capability on instructions.
+
+Even without debuggers, single-stepping can be a powerful tool for control or inspecting states. However, it is not transparent to the guest. Instead, a special trap flag was added in
+_VT-x_ to service _VMM_ without the knowledge of the guest: The _Monitor Trap Flag_ is set by editing the processor controls in the _VMCS_. A resume to the guest will execute the current instruction and exit afterwards. 
+
+Interrupts do have an effect on _MTF_, changing the instruction pointer to the interrupt handler and single stepping there instead on on the desired instruction.
+Repeating instructions may also produce unexpected behavior: exiting after each run of the instruction.
+
 ### Tracing
 
 discuss:
